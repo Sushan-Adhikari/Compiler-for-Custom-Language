@@ -30,3 +30,15 @@
 *.exe
 *.out
 *.app
+
+# Lex and Yacc generated files
+*.tab.c
+*.tab.h
+lex.yy.c
+
+# IDE and System files
+.vscode/
+.DS_Store
+
+# Build directories
+build/
