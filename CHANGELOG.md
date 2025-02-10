@@ -2,6 +2,29 @@
 
 This document records the changes made to the lab assignments.
 
+## Week 2 - Abstract Syntax Tree (AST) and Symbol Table (February 10, 2025)
+
+### What I Did
+
+- **Implemented AST and Symbol Table for the assignment:**
+  - Created an Abstract Syntax Tree (AST) for parsing expressions.
+  - Implemented functionality to print the AST.
+  - Built a symbol table to track variables and their values.
+  - Ensured that test cases from Moodle produce the expected output.
+
+### Steps Followed
+
+1. Created the AST.
+2. Printed the AST structure.
+3. Generated and printed the symbol table.
+
+### Additional Notes
+
+- The test cases provided in Moodle include expected symbol table output.
+- Step 2 (printing AST) is also part of the required output.
+
+---
+
 ## Week 1 - Basic Calculator (January 13, 2025)
 
 ### What I Did
@@ -35,6 +58,6 @@ This document records the changes made to the lab assignments.
 ### Implementation Notes
 
 - Modified base code to:
-  - Use array to store variable values.
-  - Implemented only integer operations.
-  - Added basic error checking (e.g., dividing by zero).
+  - Use an array to store variable values.
+  - Implement only integer operations.
+  - Add basic error checking (e.g., dividing by zero).
