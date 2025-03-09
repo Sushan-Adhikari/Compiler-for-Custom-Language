@@ -18,6 +18,20 @@ letter  [a-zA-Z]
 "enddecl"            { return ENDDECL; }
 "integer"            { return T_INT; }
 "write"              { return WRITE; }
+"if"                 { return IF; }
+"then"               { return THEN; }
+"else"               { return ELSE; }
+"endif"              { return ENDIF; }
+"for"                { return FOR; }
+"begin"              { return BEG; }
+"end"                { return END; }
+"break"              { return BREAK; }
+"=="                 { return EQUALEQUAL; }
+"<="                 { return LESSTHANOREQUAL; }
+">="                 { return GREATERTHANOREQUAL; }
+"!="                 { return NOTEQUAL; }
+"<"                  { return '<'; }  /* Explicitly capture < character */
+">"                  { return '>'; }  /* Explicitly capture > character */
 {digit}+             { 
                         yylval.value = atoi(yytext);
                         return NUM; 
@@ -26,7 +40,7 @@ letter  [a-zA-Z]
                         yylval.string = strdup(yytext);
                         return VAR; 
                      }
-[-+*/=();,] { return yytext[0]; }
+[-+*/=();,{}\[\]] { return yytext[0]; }
 .                    { printf("Unexpected character: %s\n", yytext); }
 %%
 

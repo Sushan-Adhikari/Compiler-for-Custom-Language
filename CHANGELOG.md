@@ -2,6 +2,22 @@
 
 This document records the changes made to the lab assignments.
 
+## Week 3 - Abstract Syntax Tree (AST) and Symbol Table for Assignment 2 Extended for Support of If then, Else if, Else, For, 1D Array(March 9, 2025)
+
+### What I Did
+
+- **Implemented AST and Symbol Table for the assignment:**
+  - Created an Abstract Syntax Tree (AST) for parsing expressions with 1D Array, For, If then, else if, and else statements
+  - Improved the functionality to print the AST for the added expressions.
+  - Built a symbol table to track variables and their values for these added expressions.
+  - Ensured that test case from GitHub produce the expected output.
+
+### Steps Followed
+
+1. Modified the Lex file for these expressions(for, if then, else if, else) and similarly for YACC file.
+2. Printed the AST structure by modifying it for these added expressions.
+3. Generated and printed the symbol table for these added expressions.
+
 ## Week 2 - Abstract Syntax Tree (AST) and Symbol Table (February 10, 2025)
 
 ### What I Did
