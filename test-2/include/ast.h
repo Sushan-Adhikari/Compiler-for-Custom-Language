@@ -11,12 +11,12 @@ typedef enum
     AST_OPERATOR,
     AST_IDENTIFIER,
     AST_NUMBER,
-    AST_FLOAT,
+    AST_FLOAT, // New: For float literals
     AST_ARRAY,
     AST_ARRAY_ACCESS,
     AST_IF,
     AST_FOR,
-    AST_DOWHILE,
+    AST_DO_WHILE, // New: For do-while loops
     AST_BREAK
 } ASTNodeType;
 
@@ -39,8 +39,8 @@ typedef enum
 
 typedef enum
 {
-    TYPE_INT,
-    TYPE_FLOAT
+    TYPE_INTEGER,
+    TYPE_FLOAT // New: For float data type
 } DataType;
 
 typedef struct tnode
@@ -48,55 +48,54 @@ typedef struct tnode
     ASTNodeType type;
     OperatorType op;
     int value;
-    float float_value;
+    float float_value; // New: For float values
     char *name;
-    DataType data_type;
-    int size;
-    int dim_count;
-    int dimensions[2]; // For 2D arrays - dimensions[0] = rows, dimensions[1] = cols
+    DataType data_type; // New: For variable/literal data type
+    int size;           // For array size (first dimension)
+    int size2;          // New: For second dimension in 2D arrays
     struct tnode *left;
     struct tnode *right;
     struct tnode *next;
-    struct tnode *third;
-    struct tnode *fourth;
+    struct tnode *third;  // For if-else, do-while
+    struct tnode *fourth; // For for-loop
 } *NODPTR;
 
 typedef struct
 {
     char *name;
-    DataType data_type;
     int value;
-    float float_value;
+    float float_value; // New: For float values
     int isDeclared;
     int isArray;
-    int size;
-    int dim_count;
-    int dimensions[2];
+    DataType data_type; // New: Data type for variables
+    int size;           // First dimension for arrays
+    int size2;          // Second dimension for 2D arrays
     union
     {
-        int *int_values;
-        float *float_values;
+        int *int_values;     // For integer arrays
+        float *float_values; // For float arrays
     } values;
 } Symbol;
 
 NODPTR createNode(ASTNodeType type);
 NODPTR makeNumberNode(int value);
-NODPTR makeFloatNode(float value);
+NODPTR makeFloatNode(float value); // New: For float literals
 NODPTR makeIdentifierNode(char *name);
 NODPTR makeOperatorNode(OperatorType op, NODPTR left, NODPTR right);
 NODPTR makeAssignNode(NODPTR left, NODPTR right);
 NODPTR makeWriteNode(NODPTR expr);
-NODPTR makeArrayNode(char *name, int dim1, int dim2);
-NODPTR makeArrayAccessNode(char *name, NODPTR index1, NODPTR index2);
+NODPTR makeArrayNode(char *name, int size);
+NODPTR make2DArrayNode(char *name, int size1, int size2); // New: For 2D arrays
+NODPTR makeArrayAccessNode(char *name, NODPTR index);
+NODPTR make2DArrayAccessNode(char *name, NODPTR index1, NODPTR index2); // New: For 2D array access
 NODPTR makeIfNode(NODPTR condition, NODPTR thenStmt, NODPTR elseStmt);
 NODPTR makeForNode(NODPTR init, NODPTR condition, NODPTR update, NODPTR body);
-NODPTR makeDoWhileNode(NODPTR body, NODPTR condition);
+NODPTR makeDoWhileNode(NODPTR body, NODPTR condition); // New: For do-while loops
 NODPTR makeStmtList(NODPTR stmt, NODPTR next);
-NODPTR makeDeclarationNode(NODPTR varlist, DataType type);
+NODPTR makeDeclarationNode(NODPTR varlist);
 
 void printAST(NODPTR root);
 void evaluateProgram(NODPTR root);
 void printSymbolTable(void);
-int findSymbol(char *name);
 
 #endif
