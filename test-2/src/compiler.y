@@ -16,7 +16,7 @@ NODPTR ast_root = NULL;
 
 %token <value> NUM
 %token <string> VAR
-%token DECL ENDDECL T_INT WRITE
+%token DECL ENDDECL T_INT WRITE BEG END T_FLOAT DO WHILE
 %type <node> Prog Gdecl_sec Gdecl_list Gdecl Glist
 %type <node> stmt_list statement assign_stmt write_stmt expr
 

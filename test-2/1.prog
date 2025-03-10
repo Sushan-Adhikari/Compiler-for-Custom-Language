@@ -1,7 +1,0 @@
-begindecl
-integer a, b, c;
-enddecl
-a = 10;
-b = 20;
-c = a + b * 2;
-write(c);
