@@ -16,34 +16,34 @@ letter  [a-zA-Z]
 [\n]                 ; /* Flex automatically increments yylineno */
 "decl"               { return DECL; }
 "enddecl"            { return ENDDECL; }
-"integer"            { yylval.data_type = TYPE_INTEGER; return T_INT; }
-"float"              { yylval.data_type = TYPE_FLOAT; return T_FLOAT; } /* New: float type */
+"integer"            { return T_INT; }
+"float"              { return T_FLOAT; }  /* New: Float type */
 "write"              { return WRITE; }
-"do"                 { return DO; }    
-"while"              { return WHILE; }  
 "begin"              { return BEG; }
 "end"                { return END; }
-"{"                  { return '{'; }
-"}"                  { return '}'; }
-"["                  { return '['; }
-"]"                  { return ']'; }
-"("                  { return '('; }
-")"                  { return ')'; }
-"<"                  { return '<'; }
-">"                  { return '>'; }
+"do"                 { return DO; }       /* New: Do-while support */
+"while"              { return WHILE; }    /* New: Do-while support */
+"<"                  { return LT; }       /* For do-while condition */
+">"                  { return GT; }       /* For do-while condition */
+"{"                  { return '{'; }      /* For do-while body */
+"}"                  { return '}'; }      /* For do-while body */
+
 {digit}+             { 
-                        yylval.value = atoi(yytext);
+                        yylval.int_value = atoi(yytext);
                         return NUM; 
                      }
-{digit}+\.{digit}+   {  /* New: Float literals */
+
+{digit}+"."{digit}*  { 
                         yylval.float_value = atof(yytext);
-                        return FLOAT_LITERAL; 
+                        return FLOAT_LIT; 
                      }
+
 {letter}({letter}|{digit})* { 
                         yylval.string = strdup(yytext);
                         return VAR; 
                      }
-[-+*/=();,] { return yytext[0]; }
+
+[-+*/=();,\[\]] { return yytext[0]; }
 .                    { printf("Unexpected character: %s\n", yytext); }
 %%
 
