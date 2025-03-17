@@ -33,62 +33,6 @@ NODPTR createNode(ASTNodeType type)
     node->fourth = NULL;
     return node;
 }
-// Need to add in ast.c
-//  NODPTR makeArrayNode(char *name, NODPTR dimensions) {
-//      NODPTR node = createNode(AST_IDENTIFIER);
-//      node->name = strdup(name);
-//      node->is_array = 1;
-
-//     // Count dimensions and collect sizes
-//     int count = 0;
-//     NODPTR temp = dimensions;
-//     while (temp) {
-//         count++;
-//         temp = temp->right;
-//     }
-
-//     node->dim_count = count;
-//     node->dimensions = (int*)malloc(count * sizeof(int));
-
-//     // Fill dimensions array in reverse (to match C order)
-//     temp = dimensions;
-//     for (int i = count - 1; i >= 0; i--) {
-//         node->dimensions[i] = temp->value;
-//         temp = temp->right;
-//     }
-
-//     // Add to symbol table
-//     if (symbolCount < MAX_SYMBOLS) {
-//         symbolTable[symbolCount].name = strdup(name);
-//         symbolTable[symbolCount].is_array = 1;
-//         symbolTable[symbolCount].dim_count = count;
-//         symbolTable[symbolCount].dimensions = (int*)malloc(count * sizeof(int));
-
-//         // Copy dimensions
-//         memcpy(symbolTable[symbolCount].dimensions, node->dimensions, count * sizeof(int));
-
-//         // Calculate total size and allocate memory
-//         int total_size = 1;
-//         for (int i = 0; i < count; i++) {
-//             total_size *= node->dimensions[i];
-//         }
-
-//         symbolTable[symbolCount].array_data = (int*)calloc(total_size, sizeof(int));
-//         symbolTable[symbolCount].isDeclared = 1;
-//         symbolCount++;
-//     }
-
-//     return node;
-// }
-
-// NODPTR makeArrayAccessNode(char *name, NODPTR index1, NODPTR index2) {
-//     NODPTR node = createNode(AST_IDENTIFIER);
-//     node->name = strdup(name);
-//     node->is_array = 1;
-//     node->left = index1;  // First dimension index
-//     node->right = index2; // Second dimension index (may be NULL for 1D array)
-//     return node;
-// }
 
 // Create a number node with the given value
 NODPTR makeNumberNode(int value)
@@ -351,39 +295,6 @@ int evaluateExpr(NODPTR node)
         return 0;
     }
 }
-// For evaluateexpr
-//  case AST_IDENTIFIER:
-//  {
-//      if (root->is_array) {
-//          // Array access
-//          int idx1 = evaluateExpr(root->left);
-//          int idx2 = root->right ? evaluateExpr(root->right) : 0;
-
-//         for (int i = 0; i < symbolCount; i++) {
-//             if (strcmp(symbolTable[i].name, root->name) == 0) {
-//                 if (symbolTable[i].is_array) {
-//                     if (root->right) { // 2D array
-//                         int cols = symbolTable[i].dimensions[1];
-//                         return symbolTable[i].array_data[idx1 * cols + idx2];
-//                     } else { // 1D array
-//                         return symbolTable[i].array_data[idx1];
-//                     }
-//                 }
-//             }
-//         }
-//         fprintf(stderr, "Error: Undefined array %s\n", root->name);
-//         exit(EXIT_FAILURE);
-//     } else {
-//         // Regular variable
-//         for (int i = 0; i < symbolCount; i++) {
-//             if (strcmp(symbolTable[i].name, root->name) == 0) {
-//                 return symbolTable[i].value;
-//             }
-//         }
-//         fprintf(stderr, "Error: Undefined variable %s\n", root->name);
-//         exit(EXIT_FAILURE);
-//     }
-// }
 
 // Assign a value to a variable or array element
 void assignValue(NODPTR target, int value)
@@ -548,51 +459,6 @@ void executeStatement(NODPTR node)
     if (node->next != NULL && !(breakEncountered && inLoop))
         executeStatement(node->next);
 }
-// For executeStatement
-//  case AST_ASSIGNMENT:
-//  {
-//      if (!stmt->left) {
-//          fprintf(stderr, "Error: Invalid assignment target\n");
-//          exit(EXIT_FAILURE);
-//      }
-
-//     int value = evaluateExpr(stmt->right);
-
-//     if (stmt->left->type == AST_IDENTIFIER) {
-//         if (stmt->left->is_array) {
-//             // Array assignment
-//             char *name = stmt->left->name;
-//             int idx1 = evaluateExpr(stmt->left->left);
-//             int idx2 = stmt->left->right ? evaluateExpr(stmt->left->right) : 0;
-
-//             for (int i = 0; i < symbolCount; i++) {
-//                 if (strcmp(symbolTable[i].name, name) == 0) {
-//                     if (symbolTable[i].is_array) {
-//                         if (stmt->left->right) { // 2D array
-//                             int cols = symbolTable[i].dimensions[1];
-//                             symbolTable[i].array_data[idx1 * cols + idx2] = value;
-//                         } else { // 1D array
-//                             symbolTable[i].array_data[idx1] = value;
-//                         }
-//                         return;
-//                     }
-//                 }
-//             }
-//         } else {
-//             // Regular variable assignment
-//             char *name = stmt->left->name;
-//             for (int i = 0; i < symbolCount; i++) {
-//                 if (strcmp(symbolTable[i].name, name) == 0) {
-//                     symbolTable[i].value = value;
-//                     return;
-//                 }
-//             }
-//         }
-//     }
-
-//     fprintf(stderr, "Error: Invalid assignment\n");
-//     exit(EXIT_FAILURE);
-// }
 
 // Evaluate the entire program
 void evaluateProgram(NODPTR root)
@@ -787,22 +653,9 @@ void printAST(NODPTR root)
 
     printASTNode(root, 0);
 }
-// Need to update printAST
-//  case AST_IDENTIFIER:
-//      if (node->is_array && node->left) {
-//          printf("Array Access: %s[]\n", node->name);
-//          printSpaces(level+1);
-//          printf("Index:\n");
-//          printTreeHelper(node->left, level+2);
-//          if (node->right) {
-//              printTreeHelper(node->right, level+2);
-//          }
-//      } else {
-//          printf("id: %s%s\n", node->name, node->is_array ? "[]" : "");
-//      }
-//      break;
 
 // Print the symbol table
+
 void printSymbolTable()
 {
     printf("\n--- Symbol Table ---\n");
@@ -816,12 +669,14 @@ void printSymbolTable()
         if (sym->isArray)
         {
             printf("%-15s %-10s %-10d [", sym->name, "array", sym->size);
+
             for (int j = 0; j < sym->size; j++)
             {
                 printf("%d", sym->values[j]);
                 if (j < sym->size - 1)
                     printf(", ");
             }
+
             printf("]\n");
         }
         else
@@ -830,28 +685,3 @@ void printSymbolTable()
         }
     }
 }
-
-// need to update for mult dim array
-//  void printSymbolTable() {
-//      printf("\nSymbol Table:\n");
-//      printf("------------------------------------\n");
-//      printf("Name            Type            Value/Size           Declared\n");
-//      printf("------------------------------------\n");
-//      for (int i = 0; i < symbolCount; i++) {
-//          if (symbolTable[i].is_array) {
-//              printf("%-15s Array [", symbolTable[i].name);
-//              for (int j = 0; j < symbolTable[i].dim_count; j++) {
-//                  printf("%d", symbolTable[i].dimensions[j]);
-//                  if (j < symbolTable[i].dim_count - 1) printf("][");
-//              }
-//              printf("]           %s\n", symbolTable[i].isDeclared ? "Yes" : "No");
-//          } else {
-//              printf("%-15s %-15s %-15d %s\n",
-//                     symbolTable[i].name,
-//                     "Integer",
-//                     symbolTable[i].value,
-//                     symbolTable[i].isDeclared ? "Yes" : "No");
-//          }
-//      }
-//      printf("------------------------------------\n");
-//  }

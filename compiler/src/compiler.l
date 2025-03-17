@@ -14,7 +14,7 @@ letter  [a-zA-Z]
 %%
 [ \t]                ; /* Skip whitespace */
 [\n]                 ; /* Flex automatically increments yylineno */
-"begindecl"          { return DECL; }
+"decl"          { return DECL; }
 "enddecl"            { return ENDDECL; }
 "integer"            { return T_INT; }
 "write"              { return WRITE; }
