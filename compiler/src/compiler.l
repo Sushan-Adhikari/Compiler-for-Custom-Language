@@ -14,12 +14,16 @@ letter  [a-zA-Z]
 %%
 [ \t]                ; /* Skip whitespace */
 [\n]                 ; /* Flex automatically increments yylineno */
-"decl"          { return DECL; }
+"begindecl"               { return DECL; }
+"decl"               { return DECL; }
 "enddecl"            { return ENDDECL; }
 "integer"            { return T_INT; }
+"read"               { return READ; }
 "write"              { return WRITE; }
 "if"                 { return IF; }
 "then"               { return THEN; }
+"{"                  { return '{'; }
+"}"                  { return '}'; }
 "else"               { return ELSE; }
 "endif"              { return ENDIF; }
 "for"                { return FOR; }
@@ -30,8 +34,12 @@ letter  [a-zA-Z]
 "<="                 { return LESSTHANOREQUAL; }
 ">="                 { return GREATERTHANOREQUAL; }
 "!="                 { return NOTEQUAL; }
-"<"                  { return '<'; }  /* Explicitly capture < character */
-">"                  { return '>'; }  /* Explicitly capture > character */
+"<"                  { return '<'; }
+">"                  { return '>'; }
+"++"                 { return INCREMENT; }
+"--"                 { return DECREMENT; }
+"+="                 { return PLUSEQUAL; }
+"-="                 { return MINUSEQUAL; }
 {digit}+             { 
                         yylval.value = atoi(yytext);
                         return NUM; 
@@ -40,6 +48,7 @@ letter  [a-zA-Z]
                         yylval.string = strdup(yytext);
                         return VAR; 
                      }
+"//"[^\n]*          ; /* Skip comments */
 [-+*/=();,{}\[\]] { return yytext[0]; }
 .                    { printf("Unexpected character: %s\n", yytext); }
 %%

@@ -1,8 +1,10 @@
 %{
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "include/ast.h"
 extern int yylineno;  // Declare yylineno as external
+extern FILE *yyin; // Declare yyin as an external variable
 int yylex();
 void yyerror(char *s);
 NODPTR ast_root = NULL;
@@ -16,16 +18,20 @@ NODPTR ast_root = NULL;
 
 %token <value> NUM
 %token <string> VAR
-%token DECL ENDDECL T_INT WRITE
+%token READ WRITE
+%token DECL ENDDECL T_INT
 %token IF THEN ELSE ENDIF
 %token FOR BEG END
 %token EQUALEQUAL LESSTHANOREQUAL GREATERTHANOREQUAL NOTEQUAL
+%token INCREMENT DECREMENT PLUSEQUAL MINUSEQUAL
 %token BREAK
 
 %type <node> Prog Gdecl_sec Gdecl_list Gdecl Glist Gid
-%type <node> stmt_list statement assign_stmt write_stmt expr
-%type <node> cond_stmt for_stmt block var_expr
+%type <node> stmt_list statement assign_stmt write_stmt read_stmt expr expr_list
+%type <node> cond_stmt for_stmt block var_expr var_expr_list
+%type <node> update_expr
 
+%nonassoc UMINUS
 %left '<' '>' EQUALEQUAL LESSTHANOREQUAL GREATERTHANOREQUAL NOTEQUAL
 %left '+' '-'
 %left '*' '/' '%'
@@ -105,18 +111,39 @@ stmt_list:
     | /* empty */ { $$ = NULL; }
     ;
 
-statement: 
+statement:
     assign_stmt ';' { $$ = $1; }
     | write_stmt ';' { $$ = $1; }
+    | read_stmt ';' { $$ = $1; }
     | cond_stmt { $$ = $1; }
     | for_stmt { $$ = $1; }
     | BREAK ';' { $$ = createNode(AST_BREAK); }
     ;
 
-assign_stmt: 
-    var_expr '=' expr { 
-        $$ = makeAssignNode($1, $3); 
+update_expr:
+    var_expr '=' expr { $$ = makeAssignNode($1, $3); }
+    | var_expr INCREMENT { 
+        NODPTR one = makeNumberNode(1);
+        NODPTR add = makeOperatorNode(OP_PLUS, $1, one);
+        $$ = makeAssignNode($1, add);
     }
+    | var_expr DECREMENT { 
+        NODPTR one = makeNumberNode(1);
+        NODPTR sub = makeOperatorNode(OP_MINUS, $1, one);
+        $$ = makeAssignNode($1, sub);
+    }
+    | var_expr PLUSEQUAL expr { 
+        NODPTR add = makeOperatorNode(OP_PLUS, $1, $3);
+        $$ = makeAssignNode($1, add);
+    }
+    | var_expr MINUSEQUAL expr { 
+        NODPTR sub = makeOperatorNode(OP_MINUS, $1, $3);
+        $$ = makeAssignNode($1, sub);
+    }
+    ;
+
+assign_stmt: 
+    update_expr { $$ = $1; }
     ;
 
 var_expr:
@@ -124,24 +151,57 @@ var_expr:
     | VAR '[' expr ']' { $$ = makeArrayAccessNode($1, $3); free($1); }
     ;
 
+read_stmt:
+    READ '(' var_expr ')' { 
+        $$ = makeReadNode($3);
+    }
+    | READ '(' var_expr_list ')' { 
+        $$ = makeReadNode($3);
+    }
+    ;
+
+var_expr_list:
+    var_expr { $$ = $1; }
+    | var_expr ',' var_expr_list {
+        $1->next = $3;
+        $$ = $1;
+    }
+    ;
+
 write_stmt: 
     WRITE '(' expr ')' { $$ = makeWriteNode($3); }
+    | WRITE '(' expr_list ')' { $$ = makeWriteNode($3); }
+    ;
+
+expr_list:
+    expr { $$ = $1; }
+    | expr ',' expr_list {
+        $1->next = $3;
+        $$ = $1;
+    }
     ;
 
 cond_stmt:
-    IF expr THEN stmt_list ENDIF { 
-        $$ = makeIfNode($2, $4, NULL); 
+    IF '(' expr ')' '{' stmt_list '}' { 
+        $$ = makeIfNode($3, $6, NULL); 
     }
-    | IF expr THEN stmt_list ELSE stmt_list ENDIF { 
-        $$ = makeIfNode($2, $4, $6); 
+    | IF '(' expr ')' '{' stmt_list '}' ELSE '{' stmt_list '}' { 
+        $$ = makeIfNode($3, $6, $10); 
+    }
+    | IF '(' expr ')' THEN stmt_list ENDIF { 
+        $$ = makeIfNode($3, $6, NULL); 
+    }
+    | IF '(' expr ')' THEN stmt_list ELSE stmt_list ENDIF { 
+        $$ = makeIfNode($3, $6, $8); 
     }
     ;
 
+
 for_stmt:
-    FOR '(' assign_stmt ';' expr ';' assign_stmt ')' '{' stmt_list '}' {
+    FOR '(' assign_stmt ';' expr ';' update_expr ')' '{' stmt_list '}' {
         $$ = makeForNode($3, $5, $7, $10);
     }
-    | FOR '(' ';' expr ';' assign_stmt ')' '{' stmt_list '}' {
+    | FOR '(' ';' expr ';' update_expr ')' '{' stmt_list '}' {
         $$ = makeForNode(NULL, $4, $6, $9);
     }
     | FOR '(' assign_stmt ';' expr ';' ')' '{' stmt_list '}' {
@@ -155,6 +215,7 @@ for_stmt:
 expr: 
     NUM { $$ = makeNumberNode($1); }
     | var_expr { $$ = $1; }
+    | '-' expr %prec UMINUS { $$ = makeOperatorNode(OP_MINUS, makeNumberNode(0), $2);}
     | expr '+' expr { $$ = makeOperatorNode(OP_PLUS, $1, $3); }
     | expr '-' expr { $$ = makeOperatorNode(OP_MINUS, $1, $3); }
     | expr '*' expr { $$ = makeOperatorNode(OP_MULTIPLY, $1, $3); }
@@ -175,19 +236,49 @@ void yyerror(char *s) {
     fprintf(stderr, "Error: %s at line %d\n", s, yylineno);
 }
 
-int main() {
-    printf("Starting compilation...\n");
-    int result = yyparse();
-    if(result == 0 && ast_root != NULL) {
-        printf("\n--- Abstract Syntax Tree ---\n");
-        printAST(ast_root);
-        printf("\n--- Program Evaluation ---\n");
-        evaluateProgram(ast_root);
-        printSymbolTable();
+int main(int argc, char *argv[]) {
+    // Check for command line arguments
+    if (argc < 2) {
+        fprintf(stderr, "Usage: %s <source-file>\n", argv[0]);
+        return 1;
     }
+    
+    // Open input file
+    yyin = fopen(argv[1], "r");
+    if (!yyin) {
+        perror("Error opening file");
+        return 1;
+    }
+    
+    // Parse the input file
+    int result = yyparse();
+    fclose(yyin);
+    
+    if (result == 0 && ast_root != NULL) {
+        // Generate assembly output file name (same as input with .s extension)
+        char output_file[256];
+        strcpy(output_file, argv[1]);
+        
+        // Replace extension with .s
+        char *dot = strrchr(output_file, '.');
+        if (dot) *dot = '\0';
+        strcat(output_file, ".s");
+        
+        // Generate MIPS assembly code
+        FILE *output = fopen(output_file, "w");
+        if (!output) {
+            perror("Error creating output file");
+            return 1;
+        }
+        
+        // Generate assembly code
+        generateMIPSCode(ast_root, output);
+        
+        fclose(output);
+    }
+    
     return result;
 }
-
 
 // %{	
 // 	#include <stdio.h>

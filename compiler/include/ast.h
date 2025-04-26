@@ -8,6 +8,7 @@ typedef enum
     AST_DECLARATION,
     AST_ASSIGNMENT,
     AST_WRITE,
+    AST_READ,
     AST_OPERATOR,
     AST_IDENTIFIER,
     AST_NUMBER,
@@ -56,6 +57,7 @@ typedef struct
     int size;    // Size for arrays
     int isDeclared;
     int isArray;
+    int offset; // Add this field for stack offset
 } Symbol;
 
 NODPTR createNode(ASTNodeType type);
@@ -73,5 +75,44 @@ void printAST(NODPTR root);
 void evaluateProgram(NODPTR root);
 void printSymbolTable(void);
 NODPTR makeDeclarationNode(NODPTR varlist);
+
+// Add to ast.h
+// Add this function prototype
+NODPTR makeReadNode(NODPTR var_list);
+
+int findSymbol(char *name);
+
+// Function to generate MIPS code for the entire AST
+void generateMIPSCode(NODPTR root, FILE *output);
+
+// Function to generate code for an expression
+int generateExpression(NODPTR node, FILE *output);
+
+// Function to generate code for an assignment
+void generateAssignment(NODPTR left, NODPTR right, FILE *output);
+
+// Function to count items in a list
+int countListItems(NODPTR list);
+
+// Function to generate code for a read statement
+void generateRead(NODPTR var_list, FILE *output);
+
+// Function to generate code for a write statement
+void generateWrite(NODPTR expr_list, FILE *output);
+
+// Function to generate code for an if statement
+void generateIf(NODPTR node, FILE *output);
+
+// Function to generate code for a for loop
+void generateFor(NODPTR node, FILE *output);
+
+// Function to generate code for a single statement
+void generateStatement(NODPTR node, FILE *output);
+
+void generateBreak(FILE *output);
+
+void debugMIPS(const char *message, FILE *output);
+
+void initFormatStrings(FILE *output);
 
 #endif

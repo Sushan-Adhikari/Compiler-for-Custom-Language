@@ -42,3 +42,14 @@ lex.yy.c
 
 # Build directories
 build/
+
+#Test files
+*.sil
+*.prog
+
+#assembly
+*.s
+*.asm
+
+#Bin folder
+bin/
