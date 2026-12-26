@@ -1,0 +1,12 @@
+// Halve it if even, triple it and add one if odd, until it reaches 1
+decl
+  integer n;
+enddecl
+begin
+  read(n);
+  write(n);
+  for (; n != 1; ) {
+    if (n % 2 == 0) { n = n / 2; } else { n = 3 * n + 1; }
+    write(n);
+  }
+end

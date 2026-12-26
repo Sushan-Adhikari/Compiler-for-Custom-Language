@@ -1,0 +1,44 @@
+name: Test and deploy
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  real-mips:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq flex bison gcc-mips-linux-gnu qemu-user
+      - run: make test-mips N=1000
+      - name: The 2025 version on the same programs, for comparison
+        run: |
+          make -C legacy/compiler
+          LEGACY_SIL=$PWD/legacy/compiler/bin/compiler.out python3 tests/real_mips.py --legacy
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq flex bison
+      - run: make test N=5000
+      - uses: mymindstorm/setup-emsdk@v14
+        with: { version: 4.0.10 }
+      - run: make web
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: [build, real-mips]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

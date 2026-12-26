@@ -1,0 +1,13 @@
+// Greatest common divisor of two numbers
+decl
+  integer a, b, t;
+enddecl
+begin
+  read(a, b);
+  for (; b != 0; ) {
+    t = a % b;
+    a = b;
+    b = t;
+  }
+  write(a);
+end

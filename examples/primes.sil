@@ -1,0 +1,15 @@
+// Prints the primes up to a number (sieve of Eratosthenes)
+decl
+  integer n, i, j, crossed[1000];
+enddecl
+begin
+  read(n);
+  for (i = 2; i <= n; i++) {
+    if (crossed[i] == 0) then
+      write(i);
+      for (j = i * i; j <= n; j += i) {
+        crossed[j] = 1;
+      }
+    endif
+  }
+end
