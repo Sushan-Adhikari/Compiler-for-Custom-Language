@@ -1,0 +1,12 @@
+// Read a number, then count down from it
+decl
+  integer n, step;
+enddecl
+begin
+  read(n);
+  step = 7 - 2 * 3;
+  while (n > 0) {
+    write(n * 8);
+    n = n - step;
+  }
+end

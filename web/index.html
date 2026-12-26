@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIL compiler: watch a program become MIPS</title>
-<meta name="description" content="Write a small program, see the MIPS assembly a compiler makes from it, and step through it one instruction at a time.">
+<meta name="description" content="Write a small program and follow it through a compiler: tokens, parse tree, syntax tree, symbol table, three-address code, optimiser, registers and MIPS.">
 <link rel="icon" href="logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;600&family=Red+Hat+Text:wght@400;600;700&display=swap" rel="stylesheet">
@@ -13,15 +13,22 @@
 <body>
 <section class="write">
   <h1><img src="logo.svg" alt="" width="36" height="36"> SIL compiler</h1>
-  <p>Change the program and it is compiled as you type. Then run it, or go one step at a time.</p>
-  <p class="row"><label>Example <select id="example"><option value="primes">Prime numbers</option><option value="sort">Sorting</option><option value="gcd">Greatest common divisor</option><option value="collatz">Halve or triple</option></select></label></p>
+  <p>Write a program and follow it through the compiler, from text to MIPS instructions. It is compiled as you type.</p>
+  <p class="row"><label>Example <select id="example"><option value="start">A first look</option><option value="primes">Prime numbers</option><option value="sort">Sorting</option><option value="gcd">Greatest common divisor</option><option value="collatz">Halve or triple</option><option value="factorial">Factorial, a function</option><option value="queens">Queens, recursion</option></select></label>
+  <label><input type="checkbox" id="optimise" checked> Optimise</label></p>
   <div class="editor"><div id="band" hidden></div><pre id="numbers" aria-hidden="true"></pre><textarea id="source" aria-label="SIL program" spellcheck="false" autocapitalize="none" autocomplete="off" wrap="off"></textarea></div>
   <p id="problem" role="status"></p>
   <details><summary>The language</summary>
-    <p>Variables are whole numbers, declared at the top with <code>integer</code>. An array is <code>integer x[10];</code>. There is <code>read</code>, <code>write</code>, <code>if</code> with <code>else</code>, <code>for</code>, <code>break</code>, the usual arithmetic with <code>%</code>, comparisons, and <code>++ -- += -=</code>.</p></details>
+    <p>Values are whole numbers. Variables are declared with <code>integer</code> between <code>decl</code> and <code>enddecl</code>, and an array is <code>integer x[10];</code>.</p>
+    <p>There is <code>read</code>, <code>write</code>, <code>if</code> with <code>else</code>, <code>for</code>, <code>while</code>, <code>break</code>, arithmetic with <code>%</code>, comparisons, <code>&amp;&amp; || !</code> and <code>++ -- += -=</code>.</p>
+    <p>Functions come before <code>begin</code>. They take up to four numbers, have their own variables and can call themselves. The factorial example shows one.</p></details>
   <footer>The compiler is written in C with Flex and Bison, and runs here as WebAssembly. <a href="https://github.com/Sushan-Adhikari/Compiler-for-Custom-Language">Code</a> by <a href="https://www.sushanadhikari.com.np/">Sushan Adhikari</a></footer>
 </section>
-<section class="listing" aria-label="MIPS assembly"><ol id="code"></ol></section>
+<section class="inside" aria-label="Inside the compiler">
+  <ol id="stages"></ol>
+  <div id="about"></div>
+  <div id="view" tabindex="0" aria-label="Result of this stage"></div>
+</section>
 <section class="machine">
   <label for="input">Numbers for <code>read</code></label><input id="input" inputmode="numeric" autocomplete="off">
   <div class="buttons"><button id="run" class="main">Run</button><button id="line">Next line</button><button id="step">Next instruction</button><button id="restart">Restart</button></div>
@@ -29,7 +36,6 @@
   <h2>Output</h2><p id="output"></p>
   <h2>Variables</h2><dl id="variables"></dl>
   <h2>Registers</h2><dl id="registers"></dl>
-  <details><summary>Syntax tree</summary><pre id="tree"></pre></details>
 </section>
 <script type="module" src="app.js"></script>
 </body>

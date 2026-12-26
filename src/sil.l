@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 #define YY_USER_ACTION yylloc.first_line = yylloc.last_line = yylineno;
+#define YY_DECL static int scan(void)
+static int scan(void);
 %}
 %option yylineno noyywrap nounput noinput
 
@@ -22,6 +24,8 @@
 "else"                { return ELSE; }
 "endif"               { return ENDIF; }
 "for"                 { return FOR; }
+"while"               { return WHILE; }
+"return"              { return RETURN; }
 "begin"               { return BEG; }
 "end"                 { return END; }
 "break"               { return BREAK; }
@@ -29,6 +33,8 @@
 "!="                  { return NE; }
 "<="                  { return LE; }
 ">="                  { return GE; }
+"&&"                  { return AND; }
+"||"                  { return OR; }
 "++"                  { return INC; }
 "--"                  { return DEC; }
 "+="                  { return ADDSET; }
@@ -41,5 +47,19 @@
                         return NUM;
                       }
 [a-zA-Z][a-zA-Z0-9]*  { yylval.name = strdup(yytext); return NAME; }
-[-+*/%<>=();,{}\[\]]  { return yytext[0]; }
+[-+*/%<>=!();,{}\[\]]  { return yytext[0]; }
 .                     { error_at(yylineno, "'%s' is not part of the language", yytext); }
+%%
+
+/* The words, kept for the web page: line, kind and text. */
+FILE *words = NULL;
+
+int yylex(void) {
+    int t = scan();
+    if (words && t) {
+        const char *kind = t == NUM ? "number" : t == NAME ? "name" : t < 256 || (yytext[0] < 'a' || yytext[0] > 'z') ? "symbol" : "keyword";
+        fprintf(words, "%d\t%s\t%s\n", yylineno, t == ELSE_BRACE ? "else {" : yytext, kind);
+    }
+    yylloc.tree = keep_parse && t ? parse_node(t == ELSE_BRACE ? "else {" : yytext, yylineno, 1) : NULL;
+    return t;
+}

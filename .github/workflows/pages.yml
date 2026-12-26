@@ -15,10 +15,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq flex bison gcc-mips-linux-gnu qemu-user
       - run: make test-mips N=1000
-      - name: The 2025 version on the same programs, for comparison
-        run: |
-          make -C legacy/compiler
-          LEGACY_SIL=$PWD/legacy/compiler/bin/compiler.out python3 tests/real_mips.py --legacy
   build:
     runs-on: ubuntu-24.04
     steps:

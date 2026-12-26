@@ -1,0 +1,34 @@
+// In how many ways can n queens share an n by n board without attacking each other?
+decl
+  integer n, column[12];
+enddecl
+
+integer safe(integer row, integer c) {
+  decl integer r, d; enddecl
+  begin
+    for (r = 0; r < row; r++) {
+      d = column[r] - c;
+      if (d == 0 || d == row - r || d == r - row) { return 0; }
+    }
+    return 1;
+  end
+}
+
+integer place(integer row) {
+  decl integer c, ways; enddecl
+  begin
+    if (row == n) { return 1; }
+    for (c = 0; c < n; c++) {
+      if (safe(row, c)) {
+        column[row] = c;
+        ways += place(row + 1);
+      }
+    }
+    return ways;
+  end
+}
+
+begin
+  read(n);
+  write(place(0));
+end

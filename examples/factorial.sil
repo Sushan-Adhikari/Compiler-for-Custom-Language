@@ -1,0 +1,16 @@
+// A function that calls itself
+decl
+  integer n;
+enddecl
+
+integer factorial(integer k) {
+  begin
+    if (k < 2) { return 1; }
+    return k * factorial(k - 1);
+  end
+}
+
+begin
+  read(n);
+  write(factorial(n));
+end

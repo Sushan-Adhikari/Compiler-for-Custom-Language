@@ -6,10 +6,12 @@ export const STOPS = { 6: 'The index is outside the array', 7: 'Division by zero
 
 export function assemble(text) {
   const code = [], labels = {}, variables = [];
-  let address = DATA, section = '', source = 0;
+  let address = DATA, section = '', source = 0, held = {}; // held: which register or stack place has each variable
   text.split('\n').forEach((raw, row) => {
     const line = raw.match(/^\t# (?:line (\d+)|end)/);
-    if (line) { source = Number(line[1] ?? 0); return; }
+    if (line) { source = Number(line[1] ?? 0); if (!line[1]) held = {}; return; }
+    const move = raw.match(/^\t# (hold|drop) (\w+) ?(.*)$/);
+    if (move) { held = { ...held }; if (move[1] === 'hold') held[move[2]] = move[3]; else delete held[move[2]]; return; }
     const [, label, rest] = raw.match(/^(?:([$\w]+):)?\s*(.*)$/);
     if (['.bss', '.rdata', '.text'].includes(rest)) { section = rest; return; }
     if (label) labels[label] = section === '.text' ? code.length : address;
@@ -18,7 +20,7 @@ export function assemble(text) {
     if (section === '.rdata' && label) address += 4;
     if (section === '.text' && rest && !rest.startsWith('.')) {
       const [op, args = ''] = rest.split('\t');
-      code.push({ op, args: args ? args.split(',') : [], row, source });
+      code.push({ op, args: args ? args.split(',') : [], row, source, held });
     }
   });
   return { code, labels, variables };
@@ -36,8 +38,8 @@ export class Machine {
     if (x in this.r) return this.r[x];
     const half = x.match(/^%(hi|lo)\((.+)\)$/);
     if (!half) { const n = Number(x); if (Number.isNaN(n)) throw new Error(`cannot read ${x}`); return n; }
-    const a = this.labels[half[2]], low = (a << 16) >> 16;
-    if (a === undefined) throw new Error(`no such name ${half[2]}`);
+    const [name, plus = 0] = half[2].split('+'), a = this.labels[name] + Number(plus), low = (a << 16) >> 16;
+    if (Number.isNaN(a)) throw new Error(`no such name ${half[2]}`);
     return half[1] === 'lo' ? low : (a - low) >>> 16;
   }
   place(x) { const [, offset, base] = x.match(/^(.+)\((\$\w+)\)$/); return (this.value(offset) + this.r[base]) >>> 0; }
@@ -61,22 +63,32 @@ export class Machine {
       case 'mflo': set(this.lo); break;
       case 'mfhi': set(this.hi); break;
       case 'sll': set(v(b) << v(c)); break;
-      case 'slt': set(v(b) < v(c)); break;
+      case 'slt': case 'slti': set(v(b) < v(c)); break;
       case 'sltu': case 'sltiu': set(v(b) >>> 0 < v(c) >>> 0); break;
       case 'lw': set(this.load(this.place(b))); break;
       case 'sw': { const to = this.place(b); this.load(to); this.memory.set(to, v(a)); break; }
       case 'teq': if (v(a) === v(b)) { this.stopped = STOPS[c]; return false; } break;
       case 'b': jump = this.labels[a]; break;
       case 'beq': if (v(a) === v(b)) jump = this.labels[c]; break;
+      case 'bne': if (v(a) !== v(b)) jump = this.labels[c]; break;
+      case 'bltz': if (v(a) < 0) jump = this.labels[b]; break;
+      case 'blez': if (v(a) <= 0) jump = this.labels[b]; break;
+      case 'bgtz': if (v(a) > 0) jump = this.labels[b]; break;
+      case 'bgez': if (v(a) >= 0) jump = this.labels[b]; break;
       case 'jr': jump = v(a); break;
       case 'jal':
+        if (a in this.labels) {
+          if (STACK - this.r.$sp > 1 << 20) { this.stopped = 'Too many calls inside each other'; return false; }
+          jump = this.labels[a]; this.r.$ra = this.pc + 2;
+          break;
+        }
         if (a === 'printf') this.output.push(this.r.$a1);
         else if (a === 'scanf') {
           if (!this.input.length) { this.stopped = 'The program is waiting for another number'; return false; }
           this.memory.set(this.r.$a1 >>> 0, this.input.shift() | 0);
         } else throw new Error(`unknown function ${a}`);
         // a real call may leave anything in these
-        for (const x of ['$v0', '$a0', '$a1', '$t0', '$t1', '$t2']) this.r[x] = 0x5eadbeef;
+        for (const x of REGISTERS) if (/^\$([vat]\w)$/.test(x)) this.r[x] = 0x5eadbeef;
         break;
       default: throw new Error(`unknown instruction ${op}`);
     }
@@ -85,6 +97,11 @@ export class Machine {
     this.next = jump ?? this.pc + 1;
     if (this.pc === HALT) this.stopped = 'Finished';
     return !this.stopped;
+  }
+  /** Where a variable is right now: its value, and the register or stack place that has it. */
+  held() {
+    const { held } = this.code[this.pc] ?? { held: {} };
+    return Object.entries(held).map(([name, at]) => ({ name, at, value: at in this.r ? this.r[at] : this.memory.get(this.place(at)) ?? 0 }));
   }
   run(limit = 5e6) { for (let n = 0; n < limit; n++) if (!this.step()) return this.stopped; return null; }
 }

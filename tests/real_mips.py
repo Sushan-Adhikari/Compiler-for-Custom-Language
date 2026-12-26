@@ -7,20 +7,13 @@ import subprocess
 import sys
 
 OUT = pathlib.Path("build/random")
-LEGACY = "--legacy" in sys.argv
 
 
-def run(case):
-    base = OUT / case["name"]
-    if LEGACY:  # writes its assembly next to a copy of the source
-        old = OUT / f"old{case['name']}.sil"
-        old.write_text(base.with_suffix(".sil").read_text())
-        subprocess.run([os.environ["LEGACY_SIL"], old], capture_output=True)
-        base = old
-    exe = base.with_suffix(".mips")
-    if not base.with_suffix(".s").exists():
-        return "did not compile"
-    built = subprocess.run(["mips-linux-gnu-gcc", "-static", "-no-pie", base.with_suffix(".s"), "-o", exe], capture_output=True, text=True)
+def run(job):
+    case, level = job
+    base = OUT / f"{case['name']}.{level}"
+    assembly, exe = base.parent / f"{base.name}.s", base.parent / f"{base.name}.mips"
+    built = subprocess.run(["mips-linux-gnu-gcc", "-static", "-no-pie", assembly, "-o", exe], capture_output=True, text=True)
     if built.returncode:
         return "did not assemble: " + built.stderr[:300]
     try:
@@ -35,10 +28,10 @@ def run(case):
 
 
 cases = json.loads((OUT / "cases.json").read_text())
+jobs = [(c, level) for c in cases for level in ("O0", "O1")]
 with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-    wrong = [(c["name"], why) for c, why in zip(cases, pool.map(run, cases)) if why]
-print(f"{len(cases) - len(wrong)} of {len(cases)} programs behave correctly on MIPS")
-if not LEGACY:
-    for w in wrong[:10]:
-        print(*w)
-    sys.exit(bool(wrong))
+    wrong = [(c["name"], level, why) for (c, level), why in zip(jobs, pool.map(run, jobs)) if why]
+print(f"{len(jobs) - len(wrong)} of {len(jobs)} builds, plain and optimised, behave correctly on MIPS")
+for w in wrong[:10]:
+    print(*w)
+sys.exit(bool(wrong))
