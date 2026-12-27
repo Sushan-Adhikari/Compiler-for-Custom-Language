@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the SIL compiler works</title>
+<meta name="description" content="How a parser decides what belongs together, how an optimiser removes work, how values share registers, and how to test a compiler.">
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;600&family=Red+Hat+Text:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="how.css">
+</head>
+<body>
+<header><a href="./"><img src="logo.svg" alt="SIL compiler" width="56" height="56"></a><div><h1>How a compiler thinks</h1>
+<p>A processor knows no variables, brackets or loops. It can add two registers, copy a number, and jump. A compiler turns what people write into that, and must not change the meaning on the way. The <a href="./">compiler page</a> shows the result of each stage. This page shows how it gets there.</p></div></header>
+
+<ol class="pipe"><li><b>Text</b>what you write</li><li><b>Tokens</b>words</li><li><b>Tree</b>what belongs together</li><li><b>Steps</b>one operation each</li><li><b>Fewer steps</b>same meaning</li><li><b>Registers</b>a place for each value</li><li><b>MIPS</b>what the machine runs</li></ol>
+<p class="under">The first three only look at the language. The last two only look at the machine. In between, the small steps know nothing about either one, so a new language or a new processor would need only one half to change.</p>
+
+<main>
+<section>
+  <div><h2>Words</h2><p>The scanner walks through the text and changes its state with every character. A digit leads to “number”, and more digits keep it there. When no arrow fits the next character, the word is finished. Flex builds this machine from patterns, and it needs only one look at each character.</p></div>
+  <svg viewBox="0 0 440 230" role="img" aria-label="A machine with four states. A digit leads from start to number, a letter to name, and a plus sign to plus. An equals sign leads from plus to plus-equals."><path d="M92 100L172 44M94 115H170M92 130L172 186M242 186H316"/><path d="M196 21C180 -8 236 -8 220 21M196 92C180 63 236 63 220 92"/><g class="tip"><path d="M160 42L174 42L167 55ZM160 109L172 115L160 121ZM166 176L174 188L160 187ZM306 180L318 186L306 192ZM215 12L220 23L226 12ZM215 83L220 94L226 83Z"/></g><g class="state"><rect x="20" y="96" width="74" height="38" rx="19"/><rect x="172" y="22" width="86" height="38" rx="19"/><rect x="172" y="96" width="86" height="38" rx="19"/><rect x="172" y="167" width="70" height="38" rx="19"/><rect x="318" y="167" width="60" height="38" rx="19"/></g><text x="57" y="120">start</text><text x="215" y="46">number</text><text x="215" y="120">name</text><text x="207" y="191">+</text><text x="348" y="191">+=</text><g class="small"><text x="112" y="62">0-9</text><text x="132" y="108">a-z</text><text x="122" y="174">+</text><text x="279" y="178">=</text><text x="258" y="12">0-9</text><text x="272" y="84">a-z, 0-9</text></g></svg>
+</section>
+
+<section class="full">
+  <div class="text"><h2>What belongs together</h2><p>The parser reads from left to right and keeps a stack. At each moment it can take the next word, or replace the top of the stack by the rule that it completes. When a formula could be finished now or go on, the strength of the operators decides.</p>
+  <label for="formula">Try your own formula</label><input id="formula" value="7 - 2 * 3 < n" spellcheck="false" autocapitalize="none" autocomplete="off" maxlength="40"><p id="formula-says" role="status"></p></div>
+  <div class="wide" tabindex="0" role="region" aria-label="Steps of the parser"><table class="moves"><thead><tr><th>Stack</th><th>Still to read</th><th>What it does</th></tr></thead><tbody id="moves"></tbody></table></div>
+  <div class="text"><p>It never goes back, so the time grows only with the length of the program. The 2025 version built the right tree and then used the same register for both sides of it, which gave 8 for 1 + 2 * 3.</p></div>
+</section>
+
+<section class="full">
+  <div class="text"><h2>Doing less</h2><p>The optimiser has a few small rules and repeats them until nothing changes. On the left is what the tree says, on the right what is left of it:</p></div>
+  <div class="compare"><div><h3>18 steps</h3><pre>a = 0
+b = 0
+x = 0
+y = 0
+read a
+read b
+t4 = a + b
+t5 = t4 * 2
+x = t5
+t6 = a + b
+t7 = t6 * 8
+t8 = 0 * a
+t9 = t7 + t8
+y = t9
+if 3 &lt;= 5 go to L1
+write 0
+t10 = x + y
+write t10</pre></div><div><h3>9 steps</h3><pre>a = 0
+b = 0
+
+
+read a
+read b
+t4 = a + b
+x = t4 &lt;&lt; 1
+
+
+
+
+
+y = t4 &lt;&lt; 3
+
+
+t10 = x + y
+write t10</pre></div>
+  <ul><li><b>Known already.</b> The program asks if 3 is more than 5. It never is, so the question and the <code>write</code> behind it go away.</li><li><b>Done already.</b> <code>a + b</code> is calculated once and used twice.</li><li><b>Cheaper.</b> Multiplying by 8 is moving the bits by 3 places.</li><li><b>Nobody looks.</b> The first values of <code>x</code> and <code>y</code> are never read.</li></ul></div>
+  <div class="text"><p>It is careful as well. A division stays, even if nobody uses its result, because it could stop the program when the number below is zero.</p></div>
+</section>
+
+<section>
+  <div><h2>Sharing registers</h2><p>A value needs a place only from its first use to its last. Two values that are never needed at the same time can have the same register. So the compiler goes through the values in the order in which they start, gives back the registers that are free again, and takes one of those.</p><p>If none is left, the value that is needed for longest goes to memory, which is much slower. The fewest registers that avoid this is the largest number of values that are alive at once.</p>
+  <label for="many">Registers <output id="many-out"></output></label><input id="many" type="range" min="1" max="5" value="3"><p id="lives-say" role="status"></p><p>The real one has 16, eight of which keep their value while another function runs.</p></div>
+  <svg id="lives" viewBox="0 0 440 330" role="img" aria-label="Six values, how long each is needed, and its register"></svg>
+</section>
+
+<section>
+  <div><h2>A function that calls itself</h2><p><code>factorial(3)</code> has to remember its 3 while <code>factorial(2)</code> runs. Each call therefore puts a frame of 32 bytes on the stack. It holds the way back and the registers that belong to the caller. The frame goes away when the function returns.</p>
+  <label for="deep">factorial of <output id="deep-out"></output></label><input id="deep" type="range" min="1" max="6" value="3"><p id="deep-says" role="status"></p></div>
+  <div id="frames" class="frames"></div>
+</section>
+
+<section class="full">
+  <div class="text"><h2>Testing a compiler</h2><p>A few examples prove very little. The 2025 version passed all of its own and was wrong. So a script writes random programs, with loops, arrays and recursion, and works out in Python what each one must print.</p></div>
+  <svg class="test" viewBox="0 0 640 250" role="img" aria-label="A random program goes to Python, which works out the answer, and to the compiler with and without the optimiser. The results of the simulator and of QEMU are compared with the answer."><path d="M150 125L200 60M150 125L200 125M150 125L200 190M330 125L370 125M330 190L370 160M480 125H440"/><g class="state"><rect x="10" y="100" width="140" height="50"/><rect x="200" y="35" width="130" height="50"/><rect x="200" y="100" width="130" height="50"/><rect x="200" y="165" width="130" height="50"/><rect x="370" y="100" width="110" height="60"/></g><path d="M480 130H510"/><rect class="end" x="510" y="95" width="120" height="70"/><path d="M330 60H570V95"/><text x="80" y="122">Random</text><text x="80" y="140">program</text><text x="265" y="65">Python</text><text x="265" y="130">Optimised</text><text x="265" y="195">Plain</text><text x="425" y="125">Simulator</text><text x="425" y="145">and QEMU</text><text class="on" x="570" y="136">The same?</text></svg>
+  <div class="text"><p>On GitHub, every change is tried on 5,000 random programs in the simulator, and on 1,000 with a real MIPS assembler. This found mistakes that no example had shown, such as two parameters in one register.</p></div>
+</section>
+
+<section class="full">
+  <div class="text"><h2>What it brings</h2><p>This is how many instructions the machine runs for each example. Factorial gains least, because nearly all of its work is calls.</p></div>
+  <div class="wide" tabindex="0" role="region" aria-label="Instructions per example"><table class="gain"><thead><tr><th>Example</th><th>Plain</th><th>Optimised</th><th>Fewer</th></tr></thead><tbody id="gain"></tbody></table></div>
+</section>
+
+<section class="full last">
+  <div class="text"><h2>Limits, and what I would add</h2><ul><li><b>Loops.</b> A value that stays the same in every round is still calculated in every round. Moving it in front of the loop would help most.</li><li><b>Types.</b> There are only whole numbers. Text and true or false would need a stage that checks types.</li><li><b>One function at a time.</b> Small functions could be copied into the place of the call.</li></ul><p><a href="./">Back to the compiler</a>, or read the <a href="https://github.com/Sushan-Adhikari/Compiler-for-Custom-Language">code</a>.</p></div>
+</section>
+</main>
+<script type="module" src="how.js"></script>
+</body>
+</html>

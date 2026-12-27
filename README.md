@@ -10,6 +10,8 @@ A compiler for a small language, written in C with Flex and Bison. It produces M
 
 I wrote the first version from January to April 2025, as lab work in my sixth semester, which I spent as an exchange student. It is kept with its log in [`legacy/`](legacy/). In December 2026 I tested it properly, found that it compiled ordinary programs wrongly, and rewrote it. Functions, the optimiser and register allocation are new in that version.
 
+The page [how a compiler thinks](https://sushan-adhikari.github.io/Compiler-for-Custom-Language/how.html) goes through the parser with your own formula, the optimiser, the registers and the tests.
+
 ## How to use it
 
 1. Choose an example or write a program. It is compiled as you type, and mistakes are reported with their line.

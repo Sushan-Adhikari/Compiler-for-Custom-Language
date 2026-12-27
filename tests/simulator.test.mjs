@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { GAIN, linearScan, shiftReduce } from '../web/method.js';
 import { Machine, assemble } from '../web/mips.js';
 
 const run = (assembly, input) => { const m = new Machine(assemble(assembly), input); return { end: m.run(), output: m.output, sp: m.r.$sp, steps: m.steps }; };
@@ -72,4 +73,24 @@ test('the parse tree and the syntax tree have the right shape', () => {
   const depth = word => parse.find(l => l.trim() === `'${word}'`).search(/\S/);
   assert.ok(depth('*') > depth('-'), '* is matched first, so it is lower down');
   assert.deepEqual(show('--tree').slice(1, -1), ['=', '  a', '  -', '    7', '    *', '      2', '      3']);
+});
+
+/* ---- the methods on how.html ---- */
+test('the parser on the page builds the same tree as JavaScript would', () => {
+  const value = t => (Array.isArray(t) ? { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '<': (a, b) => +(a < b) }[t[0]](value(t[1]), value(t[2])) : Number(t));
+  for (const f of ['7 - 2 * 3', '1 + 2 * 3 - 4', '(1 + 2) * 3', '9 - 3 - 2', '2 * (3 + 4) < 5 * 3', '8']) assert.equal(value(shiftReduce(f).tree), Number(eval(f)), f);
+  for (const f of ['1 +', '(2', '3 4', '', '5 $ 2']) assert.throws(() => shiftReduce(f), f);
+});
+test('the registers on the page never hold two values at once', () => {
+  let seed = 3; const random = n => (seed = (seed * 48271) % 2147483647) % n;
+  for (let i = 0; i < 500; i++) {
+    const values = Array.from({ length: 2 + random(8) }, (_, k) => { const from = random(12); return { name: `v${k}`, from, to: from + 1 + random(8) }; }), k = 1 + random(5), where = linearScan(values, k);
+    for (const a of values) for (const b of values) if (a !== b && where.get(a.name) !== null && where.get(a.name) === where.get(b.name)) assert.ok(a.to <= b.from || b.to <= a.from);
+    const alive = Math.max(...values.map(v => values.filter(w => w.from <= v.from && w.to > v.from).length));
+    if (alive <= k) assert.ok([...where.values()].every(p => p !== null), 'nothing goes to the stack without need');
+  }
+});
+test('the numbers of instructions on the page are right', () => {
+  const input = { start: [4], primes: [50], sort: [5, 42, 7, 19, 3, 25], gcd: [1071, 462], collatz: [27], factorial: [6], queens: [6] };
+  for (const [name, file, plain, better] of GAIN) assert.deepEqual([['-O0'], []].map(o => run(spawnSync('build/sil', [...o, `examples/${file}.sil`], { encoding: 'utf8' }).stdout, input[file]).steps), [plain, better], name);
 });
